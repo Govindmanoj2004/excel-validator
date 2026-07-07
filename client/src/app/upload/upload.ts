@@ -253,7 +253,7 @@ export class Upload {
         { opacity: 1, y: 0, duration: 0.4, stagger: 0.06, delay: 0.1, ease: 'power2.out' },
       );
 
-      // Count each stat up from 0 to its real value instead of just appearing.
+      
       cells.forEach((cell, i) => {
         const valueEl = cell.querySelector<HTMLElement>('.stat-cell__value');
         if (!valueEl) return;
