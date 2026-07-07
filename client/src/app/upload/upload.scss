@@ -83,7 +83,11 @@
   background: var(--surface);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
-  padding: 2.5rem 1.75rem 1.75rem;
+  /* Top padding must clear .icon-trigger's full height (top offset + its own
+     height) or its bottom edge overlaps the dropzone/file-chip below it —
+     invisible at rest, but exposed the moment .dropzone:hover adds a
+     background and darker border. */
+  padding: 3.75rem 1.75rem 1.75rem;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
@@ -542,7 +546,7 @@
 
 @media (max-width: 420px) {
   .card {
-    padding: 2.25rem 1.25rem 1.5rem;
+    padding: 3.5rem 1.25rem 1.5rem;
   }
 
   .icon-trigger {
