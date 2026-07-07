@@ -5,6 +5,16 @@ import { UploadResult, UploadService } from '../services/upload.service';
 
 type UploadStatus = 'idle' | 'selected' | 'validating' | 'done';
 
+type UploadIssue = string | { rule: string; message: string };
+
+interface UploadError {
+  type?: 'ROW' | 'STORE_TOTAL' | 'DUPLICATE';
+  row: number | null;
+  storeid?: string;
+  PRODUCTID?: string;
+  issues: UploadIssue[];
+}
+
 interface StatCell {
   label: string;
   value: number;
@@ -21,7 +31,6 @@ interface StatCell {
 export class Upload {
   @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;
 
-  /** Decorative column letters for the spreadsheet ruler — purely visual. */
   readonly ruler = ['A', 'B', 'C', 'D', 'E', 'F'];
 
   private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -51,12 +60,6 @@ export class Upload {
     return Object.keys(res.data[0] as Record<string, unknown>).length;
   });
 
-  /**
-   * Everything rendered in the "validation summary" grid. Add more entries here
-   * as the backend starts returning more validation data (e.g. duplicate rows,
-   * warnings, blank cells) — the template and styling already support any number
-   * of cells.
-   */
   stats = computed<StatCell[]>(() => {
     const res = this.result();
     if (!res) return [];
@@ -76,8 +79,6 @@ export class Upload {
       cells.push({ label: 'Columns checked', value: columns });
     }
 
-    // Forward-compatible: if the API starts returning a `warnings` array,
-    // surface it automatically without any further changes.
     const maybeWarnings = (res as unknown as { warnings?: unknown[] }).warnings;
     if (Array.isArray(maybeWarnings) && maybeWarnings.length) {
       cells.push({ label: 'Warnings', value: maybeWarnings.length, tone: 'warn' });
@@ -87,18 +88,31 @@ export class Upload {
   });
 
   constructor(private uploadService: UploadService) {
-    // Entrance animation whenever the visible state changes shape (dropzone <-> file chip).
     effect(() => {
       const currentStatus = this.status();
       queueMicrotask(() => this.animateStatusEnter(currentStatus));
     });
 
-    // Reveal animation for the result banner, stats grid and error list, plus a
-    // quick count-up on every numeric stat.
     effect(() => {
       const res = this.result();
       if (res) queueMicrotask(() => this.animateResults());
     });
+  }
+
+  errorLabel(err: UploadResult['errors'][number]): string {
+    const e = err as unknown as UploadError;
+    if (e.row != null) {
+      return `Row ${e.row}`;
+    }
+    if (e.storeid) {
+      return `Store ${e.storeid}`;
+    }
+    return 'General';
+  }
+
+  issueMessages(err: UploadResult['errors'][number]): string {
+    const e = err as unknown as UploadError;
+    return e.issues.map((issue) => (typeof issue === 'string' ? issue : issue.message)).join(', ');
   }
 
   openFilePicker(): void {
@@ -162,8 +176,6 @@ export class Upload {
     });
   }
 
-  /** Fades out whatever is currently on screen before the signals reset it, so the
-   *  card never just "pops" back to empty. */
   private fadeOutCurrentState(after: () => void): void {
     const host = this.hostEl.nativeElement;
     const targets = host.querySelectorAll(

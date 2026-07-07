@@ -91,10 +91,10 @@
     <div class="errors">
       <h3 class="errors__title">Row errors</h3>
       <ul class="errors__list">
-        @for (err of res.errors; track err.row) {
+        @for (err of res.errors; track $index) {
         <li class="errors__item">
-          <span class="errors__row">Row {{ err.row }}</span>
-          <span class="errors__issues">{{ err.issues.join(', ') }}</span>
+          <span class="errors__row">{{ errorLabel(err) }}</span>
+          <span class="errors__issues">{{ issueMessages(err) }}</span>
         </li>
         }
       </ul>
