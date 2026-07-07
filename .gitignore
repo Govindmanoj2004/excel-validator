@@ -1,0 +1,31 @@
+# Dependencies 
+node_modules/
+
+# Angular build output & cache
+client/dist/
+client/.angular/
+client/out-tsc/
+
+# Node/server build output
+server/dist/
+server/build/
+
+# Uploaded files (runtime data, not source)
+server/upload/
+
+# Environment & secrets
+.env
+.env.local
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
