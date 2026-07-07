@@ -1,0 +1,118 @@
+<div class="upload-page">
+  <header class="intro">
+    <h1 class="intro__title">Excel Validator</h1>
+    <p class="intro__subtext">Upload a spreadsheet to check every row for errors before you use it.</p>
+  </header>
+
+  <section class="card">
+    <!-- Decorative spreadsheet column ruler — purely visual, echoes the subject matter -->
+    <div class="sheet-ruler" aria-hidden="true">
+      @for (letter of ruler; track letter) {
+      <span class="sheet-ruler__cell">{{ letter }}</span>
+      }
+    </div>
+
+    <button type="button" class="icon-trigger" [class.icon-trigger--busy]="status() === 'validating'"
+      [disabled]="status() === 'validating'" (click)="openFilePicker()"
+      [attr.aria-label]="status() === 'validating' ? 'Validating file' : 'Choose a file'">
+      @if (status() === 'validating') {
+      <span class="ripple" aria-hidden="true">
+        <span class="ripple__ring"></span>
+        <span class="ripple__ring"></span>
+        <span class="ripple__ring"></span>
+      </span>
+      } @else {
+      <span class="material-symbols-rounded" aria-hidden="true">add</span>
+      }
+    </button>
+
+    <input #fileInput type="file" class="sr-only" accept=".xlsx,.xls" (change)="onFileSelected($event)" />
+
+    @if (status() === 'idle') {
+    <div class="dropzone" (click)="openFilePicker()">
+      <span class="material-symbols-rounded dropzone__icon" aria-hidden="true">table_chart</span>
+      <p class="dropzone__label">Click to choose a .xlsx or .xls file</p>
+      <p class="dropzone__hint">We'll check every row before you use it</p>
+    </div>
+    }
+
+    @if (status() === 'selected' || status() === 'validating') {
+    <div class="file-chip">
+      <span class="material-symbols-rounded file-chip__icon" aria-hidden="true">table_chart</span>
+      <div class="file-chip__meta">
+        <p class="file-chip__name">{{ fileName() }}</p>
+        <p class="file-chip__size">{{ fileSize() }}</p>
+      </div>
+      @if (status() === 'selected') {
+      <button type="button" class="file-chip__remove" (click)="clearFile()" aria-label="Remove file">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+      }
+    </div>
+
+    @if (status() === 'selected') {
+    <button type="button" class="validate-btn" (click)="onValidate()">
+      Validate file
+    </button>
+    }
+
+    @if (status() === 'validating') {
+    <p class="validating-label">Checking rows for errors&hellip;</p>
+    }
+    }
+
+    @if (errorMessage()) {
+    <div class="banner banner--error">
+      <span class="material-symbols-rounded" aria-hidden="true">error</span>
+      <span>{{ errorMessage() }}</span>
+    </div>
+    }
+
+    @if (result(); as res) {
+    <div class="banner" [class.banner--success]="res.valid" [class.banner--error]="!res.valid">
+      <span class="material-symbols-rounded" aria-hidden="true">{{ res.valid ? 'check_circle' : 'cancel' }}</span>
+      <span>{{ res.valid ? 'All rows look good' : 'Some rows need attention' }}</span>
+      <span class="banner__count">{{ res.totalRows }} rows</span>
+    </div>
+
+    <!-- Validation summary — extend `stats()` in the component to surface more figures here -->
+    @if (stats().length) {
+    <div class="stats-grid">
+      @for (stat of stats(); track stat.label) {
+      <div class="stat-cell" [class.stat-cell--warn]="stat.tone === 'warn'">
+        <span class="stat-cell__label">{{ stat.label }}</span>
+        <span class="stat-cell__value" [attr.data-value]="stat.value">0</span>
+      </div>
+      }
+    </div>
+    }
+
+    @if (res.errors.length) {
+    <div class="errors">
+      <h3 class="errors__title">Row errors</h3>
+      <ul class="errors__list">
+        @for (err of res.errors; track err.row) {
+        <li class="errors__item">
+          <span class="errors__row">Row {{ err.row }}</span>
+          <span class="errors__issues">{{ err.issues.join(', ') }}</span>
+        </li>
+        }
+      </ul>
+    </div>
+    }
+
+    <details class="preview">
+      <summary class="preview__summary">
+        <span class="material-symbols-rounded preview__summary-icon" aria-hidden="true">expand_more</span>
+        Data preview
+      </summary>
+      <pre class="preview__content">{{ res.data | json }}</pre>
+    </details>
+
+    <button type="button" class="reset-btn" (click)="clearFile()">
+      <span class="material-symbols-rounded" aria-hidden="true">restart_alt</span>
+      Validate another file
+    </button>
+    }
+  </section>
+</div>
